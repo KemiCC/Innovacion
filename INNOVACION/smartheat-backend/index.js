@@ -22,15 +22,15 @@ app.get('/', async (req, res) => {
 });
 
 app.post('/register', async (req, res) => {
-    const { nombre, email, password } = req.body;
+    const { nombre, apellido, correo, contraseña } = req.body;
 
     try {
-        const hashedPassword = await bcrypt.hash(password, 10);
+        const hashedPassword = await bcrypt.hash(contraseña, 10);
 
         const conn = await pool.getConnection();
         await conn.query(
-            "INSERT INTO usuarios (nombre, email, password) VALUES (?, ?, ?)",
-            [nombre, email, hashedPassword]
+            "INSERT INTO usuarios (nombre, apellido, correo, contraseña, estado) VALUES (?, ?, ?, ?, ?)",
+            [nombre, apellido, correo, hashedPassword, 'activo']
         );
         conn.release();
 
@@ -41,14 +41,14 @@ app.post('/register', async (req, res) => {
     }
 });
 app.post('/login', async (req, res) => {
-    const { email, password } = req.body;
+    const { correo, contraseña } = req.body;
 
     try {
         const conn = await pool.getConnection();
 
         const rows = await conn.query(
-            "SELECT * FROM usuarios WHERE email = ?",
-            [email]
+            "SELECT * FROM usuarios WHERE correo = ?",
+            [correo]
         );
 
         conn.release();
@@ -59,7 +59,7 @@ app.post('/login', async (req, res) => {
 
         const user = rows[0];
 
-        const passwordMatch = await bcrypt.compare(password, user.password);
+        const passwordMatch = await bcrypt.compare(contraseña, user.contraseña);
 
         if (!passwordMatch) {
             return res.status(401).json({ message: "Contraseña incorrecta" });
@@ -73,15 +73,15 @@ app.post('/login', async (req, res) => {
 });
 app.post('/reset-password', async (req, res) => {
 
-    const { email, newPassword } = req.body;
+    const { correo, newPassword } = req.body;
 
     try {
 
         const conn = await pool.getConnection();
 
         const rows = await conn.query(
-            "SELECT * FROM usuarios WHERE email = ?",
-            [email]
+            "SELECT * FROM usuarios WHERE correo = ?",
+            [correo]
         );
 
         if (rows.length === 0) {
@@ -92,8 +92,8 @@ app.post('/reset-password', async (req, res) => {
         const hashedPassword = await bcrypt.hash(newPassword, 10);
 
         await conn.query(
-            "UPDATE usuarios SET password = ? WHERE email = ?",
-            [hashedPassword, email]
+            "UPDATE usuarios SET contraseña = ? WHERE correo = ?",
+            [hashedPassword, correo]
         );
 
         conn.release();
