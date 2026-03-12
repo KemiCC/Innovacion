@@ -22,10 +22,10 @@ app.get('/', async (req, res) => {
 });
 
 app.post('/register', async (req, res) => {
-    const { nombre, apellido, correo, contraseña } = req.body;
+    const { nombre, apellido, correo, password } = req.body;
 
     try {
-        const hashedPassword = await bcrypt.hash(contraseña, 10);
+        const hashedPassword = await bcrypt.hash(password, 10);
 
         const conn = await pool.getConnection();
         await conn.query(
@@ -41,7 +41,7 @@ app.post('/register', async (req, res) => {
     }
 });
 app.post('/login', async (req, res) => {
-    const { correo, contraseña } = req.body;
+    const { correo, password } = req.body;
 
     try {
         const conn = await pool.getConnection();
@@ -59,7 +59,7 @@ app.post('/login', async (req, res) => {
 
         const user = rows[0];
 
-        const passwordMatch = await bcrypt.compare(contraseña, user.contraseña);
+        const passwordMatch = await bcrypt.compare(password, user.contraseña);
 
         if (!passwordMatch) {
             return res.status(401).json({ message: "Contraseña incorrecta" });
